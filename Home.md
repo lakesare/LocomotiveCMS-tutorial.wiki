@@ -20,7 +20,7 @@ Some other interesting things about MongoDB:
 - it doesn't support transactions
 
 ## MongoDB console
-To get an idea on how it works in practice, input `use hi` in your mongo console. It doesn't matter that the database doesn't really exist yet. The first collection that we create will also create the actual learn database.
+To get an idea on how it works in practice, input `use hi` in your mongo console. It doesn't matter that the database doesn't really exist yet. The first collection that we create will also create the actual 'hi' database.
 To list collections (==tables) in our 'hi' database, input `db.getCollectionNames()`. Since we have no tables, this should return `[]`. To create a collection, we can just create a new document, and this will automatically create its table. So, to create unicorns database with a new record, use:
 
     db.unicorns.insert({name: 'Aurora', age: 200}) #will create a collection unicorns 
