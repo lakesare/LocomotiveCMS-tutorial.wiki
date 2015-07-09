@@ -81,24 +81,53 @@ As already mentioned, MongoDB supports **dynamic fields** - if in your console y
 
     db.unicorns.insert({home: 'forest'})
 
-it will automatically create a `home` field for `unicorn` collection. But Mongoid does not support dynamic attributes out of the box, so that if we try:
+it will automatically create a `home` field for `unicorn` collection. Mongoid supports dynamic attributes out of the box as well, so that if we try:
     
-    Article.find_by(title: 'Apples').gender = 'Female'
+    Article.find_by(title: 'Apples')[:gender] = 'Female'
 
-, this will raise a `method_missing` error.
+, an article with gender 'Female' will be initialized.
+To save it, use usual `article.save`. This will, however, not work with `.gender` accessor.
 
+A few comparisons of ActiveRecord vs Mongoid methods:
 
-    
-
-
-
+| ActiveRecord                                                                                         | Mongoid                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Article.all` => ActiveRecord::Relation object, that will list all rows                              | `Article.all` => Mongoid::Criteria object. It's lazily evaluated (only touches db when needed), so to get all documents, use, eg, Article.all.to_a  |
+| `Article.all.each {|article| ...} `                                                                  | `Article.each {|article| ...} `                                                                                                                     |
+| `Article.find(12)`                                                                                   | `Article.find(12)` similar to ActiveRecord's find (finds by _id), but will raise an error if record was not found                                   |
+| `Article.find_by(title: 'Apples')`                                                                   | `Article.find_by(title: 'Apples')` similar as ActiveRecord's find_by (finds by title), but will raise an error if record was not found              |
+| `Article.where(title: 'Apples')`                                                                     | `Article.where(title: 'Apples')`                                                                                                                    |
+| `Article.create(gender: 'female')` will init and persist a row if gender column exists in this table | `Article.create(gender: 'female')` will init and persist a document even if there is no predefined field 'gender' in this collection                |
+| `article.update_attributes` alias or #update                                                         | `article.update_attributes` updates attributes with validations and callbacks.                                                                      |
+| `article.destroy` deletes row, runs destroy callbacks                                                | `article.destroy` same                                                                                                                              |
 
 
 ## LocomotiveCMS structure
 
+In LocomotiveCMS, model is called a Content Type. 
+LocomotiveCMS mimics a usual Rails application. I allows to create a blog through user interface alone, where following analogies could be drawn:
+
+| Usual Rails App                                             | LocomotiveCMS interface |
+| ----------------------------------------------------------- | ----------------------- |
+| Model                                                       | Content Type            |
+| Instance of a model, a row                                  | Content Entry           |
+| Fields user creates themselves (not _id, created_at, ...)   | Custom Fields           |
 
 
+In reality though, every 'model' imitation created by us is an instance of `ContentType123` (where 123 is a random number) class, and every 'entry' of that model is an instance of `ContentEntry567` class.
+If we look at `ContentType123.ancestors`, we'll see that this class inherits from, expectedly, `ContentType` class, inheriting all its class and instance methods.
+To see which methods are available on it, we can look at the `locomotive_cms` engine source code:
+`gem which locomotive_cms` will give this engine's location in your pc, and in *app/models/locomotive/content_type.rb* you'll find a `Locomotive::ContentEntry` class.
+
+You may notice there this line:
+
+    module Locomotive
+      class ContentType
+        has_many :entries, class_name: 'Locomotive::ContentEntry', dependent: :destroy
+      end
+    end
+
+which gives an idea on how we get an illusion of model - model instance relationship.
 
 
-
-
+## Working with source
